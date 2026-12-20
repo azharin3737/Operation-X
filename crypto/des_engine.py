@@ -13,7 +13,7 @@
 
 import secrets
 
-# ------------------------------------------------------------------ tables ------------------------------------------------------------------------------------------
+#------------------------------------------------------------------ tables ------------------------------------------------------------------------------------------
 #These tables come from the DES standard (slide)
 
 # IP: initial permutation, it shuffles the 64 bits of the block first
@@ -92,94 +92,94 @@ SBOXES = [
 ]
 
 
-# ------------------------------------------------------------------ bit helpers
+#------------------------------------------------------------------ bit helpers -------------------------------------------------------------------------------------
 def bytes_to_bits(data: bytes) -> str:
-    """b'A' -> '01000001'. Every byte becomes 8 characters of 0/1."""
+    #b'A' -> '01000001'. Every byte becomes 8 characters of 0/1
     return "".join(f"{b:08b}" for b in data)
 
 
 def bits_to_bytes(bits: str) -> bytes:
-    """Opposite of bytes_to_bits."""
-    return int(bits, 2).to_bytes(len(bits) // 8, "big")
+    #Opposite of bytes_to_bits
+    return int(bits, 2).to_bytes(len(bits) // 8, "big") 
 
 
 def bits_to_hex(bits: str) -> str:
-    """Show a bit string as hex (every 4 bits = 1 hex digit)."""
+    #turn 0/1 into hexadecimal (base-16 0-9 and A-F) 
     return f"{int(bits, 2):0{len(bits) // 4}X}"
 
 
 def permute(bits: str, table) -> str:
-    """
-    Rearrange the bits using a table.
-    The table numbers start from 1, so we do i - 1 for Python's index.
-    """
+    #Rearrange the bits using a table. (A,B,C -> C,B,A from table)
+    #The table numbers start from 1, so we do i - 1 for Python's index
     return "".join(bits[i - 1] for i in table)
 
 
 def xor_bits(a: str, b: str) -> str:
-    """XOR two bit strings. Same bits give 0, different bits give 1."""
+    #XOR two bit strings. Same bits give 0, different bits give 1
+    #this one just straightforward XOR function
     return "".join("0" if x == y else "1" for x, y in zip(a, b))
 
 
 def left_shift(bits: str, n: int) -> str:
-    """Circular left shift: the bits that fall off the left go to the right side."""
+    #Circular left shift: the bits that fall off the left go to the right side.
+    #example: bits = 11001 and n = 2, result = 00111
     return bits[n:] + bits[:n]
 
 
-# ------------------------------------------------------------------ key handling
+#------------------------------------------------------------------ key handling --------------------------------------------------------------------------------------
 def random_key() -> bytes:
-    """Make a random 64-bit (8 byte) DES key."""
+    #make a random 64-bit (8 byte) DES key
     return secrets.token_bytes(8)
 
 
 def key_schedule(key: bytes):
-    """
-    Make the 16 subkeys (one for each round).
-      1) PC-1: 64-bit key -> 56 bits
-      2) split into two halves C and D (28 bits each)
-      3) every round: shift C and D to the left (1 or 2 bits, see SHIFTS)
-      4) PC-2: join C and D, pick 48 bits -> this is the subkey of the round
-    Returns a list of 16 dicts so the game can show them.
-    """
+
+    # Make the 16 subkeys (one for each round).
+    #   1) PC-1: 64-bit key -> 56 bits
+    #   2) split into two halves C and D (28 bits each)
+    #   3) every round: shift C and D to the left (1 or 2 bits, see SHIFTS)
+    #   4) PC-2: join C and D, pick 48 bits -> this is the subkey of the round
+    # Returns a list of 16 dicts so the game can show them.
+
     if len(key) != 8:
         raise ValueError("DES key must be exactly 8 bytes")
-    k56 = permute(bytes_to_bits(key), PC1)    # step 1
-    c, d = k56[:28], k56[28:]                 # step 2
+    k56 = permute(bytes_to_bits(key), PC1)    #step 1
+    c, d = k56[:28], k56[28:]                 #step 2
     rows = []
     for rnd, shift in enumerate(SHIFTS, 1):
-        c, d = left_shift(c, shift), left_shift(d, shift)    # step 3
+        c, d = left_shift(c, shift), left_shift(d, shift)    #step 3
         rows.append({"round": rnd, "shift": shift, "C": c, "D": d,
-                     "subkey": permute(c + d, PC2)})         # step 4
+                     "subkey": permute(c + d, PC2)})         #step 4
     return rows
 
 
 def subkeys(key: bytes):
-    """Just the 16 subkeys (48-bit strings) without the extra info."""
+    #take the subkey from key_schedule 
     return [r["subkey"] for r in key_schedule(key)]
 
 
-# ------------------------------------------------------------------ round function
+#------------------------------------------------------------------ round function ----------------------------------------------------------------------------------
 def sbox_lookup(box: int, six: str):
-    """
-    Look up one S-box. `box` is 0 to 7 and `six` is 6 bits like '101101'.
-      row    = first bit + last bit
-      column = the 4 bits in the middle
-    Returns (row, column, value).
-    """
+
+    # Look up one S-box. `box` is 0 to 7 and `six` is 6 bits like '101101'
+    #   row    = first bit + last bit
+    #   column = the 4 bits in the middle
+    # Returns (row, column, value)
+    
     row = int(six[0] + six[5], 2)
     col = int(six[1:5], 2)
     return row, col, SBOXES[box][row][col]
 
 
 def feistel(r32: str, k48: str, detail: bool = False):
-    """
-    The round function f(R, K). It works like this:
-      1) expand R from 32 to 48 bits (table E)
-      2) XOR with the 48-bit subkey
-      3) cut into 8 pieces of 6 bits, each piece goes to its own S-box (6 bits -> 4 bits)
-      4) join the 8 outputs (32 bits) and permute with table P
-    If detail=True we also return all the middle values for the step view.
-    """
+
+    # The round function f(R, K). It works like this:
+    #   1) expand R from 32 to 48 bits (table E)
+    #   2) XOR with the 48-bit subkey
+    #   3) cut into 8 pieces of 6 bits, each piece goes to its own S-box (6 bits -> 4 bits)
+    #   4) join the 8 outputs (32 bits) and permute with table P
+    # If detail=True we also return all the middle values for the step view.
+
     expanded = permute(r32, E)               # step 1
     mixed = xor_bits(expanded, k48)          # step 2
     out, sboxes = "", []
