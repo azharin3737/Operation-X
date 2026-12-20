@@ -1,11 +1,10 @@
-"""
-verify_crypto.py
-Checks that our own DES, RSA and MD5 give the correct answers.
-We compare with hashlib / pycryptodome and with known test values.
-(These libraries are used ONLY here for checking, never in the game.)
+# verify_crypto.py
+# Checks that our own DES, RSA and MD5 give the correct answers.
+# We compare with hashlib / pycryptodome and with known test values.
+# (These libraries are used ONLY here for checking, never in the game.)
 
-How to run, from the main project folder:   python -m tests.verify_crypto
-"""
+# How to run, from the main project folder:   python -m tests.verify_crypto
+
 import hashlib
 import os
 import sys
