@@ -1,22 +1,3 @@
-# def is_prime(n: int) -> bool:
-#     raise NotImplementedError
-
-# def generate_prime(min_val: int, max_val: int) -> int:
-#     raise NotImplementedError
-
-# def generate_keypair(p: int, q: int, e: int) -> dict:
-#     """Returns {'public': (n, e), 'private': (n, d), 'steps': {...}}"""
-#     raise NotImplementedError
-
-# def get_valid_e_options(phi: int, count: int = 5) -> list[int]:
-#     raise NotImplementedError
-
-# def encrypt_bytes(data: bytes, e: int, n: int) -> list[int]:
-#     raise NotImplementedError
-
-# def decrypt_bytes(cipher_ints: list[int], d: int, n: int) -> bytes:
-#     raise NotImplementedError
-
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
 # RSA engine built from scratch (no built-in crypto libraries)
 # Handles prime checking, generating primes, gcd/Extended Euclid,
@@ -42,6 +23,7 @@ def is_prime(n: int) -> bool:
     if n < 1369:  # 37 * 37, so checking the small primes above is already enough
         return True
 
+    #this is hard mode
     # Write n - 1 as d * 2^s for the Miller-Rabin test
     d, s = n - 1, 0
     while d % 2 == 0:
@@ -62,6 +44,8 @@ def is_prime(n: int) -> bool:
     return True
 
 
+#okay, so first this create odd number first because python cant make prime number, since all prime number is odd number except 2, then it search if that is
+#prime number at is_prime (basically we just ignore 2, and thats fine because 2 is too small too, right)
 def random_prime(bits: int) -> int:
     # Keep picking random odd numbers with the exact bit length until one is prime
     while True:
@@ -69,7 +53,8 @@ def random_prime(bits: int) -> int:
         if is_prime(c):
             return c
 
-
+#same as random_prime, where first we find odd number, then we also check it at the is_prime, but we check if it is not prime, and if yes we return it, so it find 
+#no prime number
 def random_composite(bits: int) -> int:
     # Keep picking random odd numbers until one is NOT prime (useful for Stage 1 quizzes)
     while True:
@@ -77,13 +62,13 @@ def random_composite(bits: int) -> int:
         if not is_prime(c):
             return c
 
-
+#happen when we run, it choose from both method at top whether it is non prime or prime number
 def random_candidate(bits: int, prime_chance: float = 0.5) -> int:
     # Randomly return either a prime or a non-prime so the player has to actually check
     return random_prime(bits) if _rng.random() < prime_chance else random_composite(bits)
 
 
-# --- Math helpers for RSA keys ---
+# --- Math helpers for RSA keys -------------------------------------------------------------------------------------------------------------------------------------------
 
 def gcd(a: int, b: int) -> int:
     # Basic Euclidean algorithm to find the greatest common divisor
@@ -92,6 +77,8 @@ def gcd(a: int, b: int) -> int:
     return a
 
 
+#this egcd_steps and mod_inverse is method to find "d"
+#this is helper for mod_inverse 
 def egcd_steps(a: int, b: int):
     # Extended Euclidean Algorithm: returns (gcd, x, y, steps) where a*x + b*y = gcd
     # We also save each division line as text so the game can show the workings
@@ -108,6 +95,7 @@ def egcd_steps(a: int, b: int):
     return old_r, old_s, old_t, steps
 
 
+#this is the one that give us the letter "d"
 def mod_inverse(e: int, phi: int):
     # Find private exponent d such that (e * d) mod phi == 1
     g, x, _, steps = egcd_steps(e, phi)
@@ -116,6 +104,7 @@ def mod_inverse(e: int, phi: int):
     return x % phi, steps
 
 
+#will give us 6 choice of "e" that we can choose it from
 def valid_exponents(phi: int, count: int = 6):
     # Pick a few valid public exponent (e) options that share no common factor with phi(n)
     top = min(phi - 1, 300)
@@ -128,7 +117,7 @@ def valid_exponents(phi: int, count: int = 6):
 
 
 # --- Key generation -------------------------------------------------------------------------------------------------------------------------------------------
-
+#compute n and phi, and d, then return all p, q, n, phi, e, d and egcd_steps
 def generate_keypair(p: int, q: int, e: int):
     # Calculate n, phi(n), and d, then return everything in one dictionary
     n = p * q
@@ -137,18 +126,18 @@ def generate_keypair(p: int, q: int, e: int):
     return {"p": p, "q": q, "n": n, "phi": phi, "e": e, "d": d, "egcd_steps": steps}
 
 
-# --- Encryption and decryption ---
-
+# --- Encryption and decryption -------------------------------------------------------------------------------------------------------------------------------
+#give us the M and C
 def encrypt_int(m: int, e: int, n: int) -> int:
-    # Standard RSA encryption formula: c = m^e mod n
+    #standard RSA encryption formula: c = m^e mod n
     return pow(m, e, n)
 
 
 def decrypt_int(c: int, d: int, n: int) -> int:
-    # Standard RSA decryption formula: m = c^d mod n
+    #standard RSA decryption formula: m = c^d mod n
     return pow(c, d, n)
 
-
+#same, also get the M and C, but it wrap the C and M instead of show just plaintext...
 def encrypt_key(key: bytes, e: int, n: int):
     # Encrypt the DES key: do it as one big number if n is bigger than the key,
     # otherwise fall back to encrypting one byte at a time
