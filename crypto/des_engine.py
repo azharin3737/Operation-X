@@ -280,6 +280,7 @@ def encrypt(data: bytes, key: bytes, mode: str = "ECB", iv: bytes = None, want_t
             traces.append(tr)
         out += enc
         prev = enc
+        
     return out, traces
 
 
