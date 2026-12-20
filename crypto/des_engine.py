@@ -158,51 +158,45 @@ def subkeys(key: bytes):
     return [r["subkey"] for r in key_schedule(key)]
 
 
-#------------------------------------------------------------------ round function ----------------------------------------------------------------------------------
-def sbox_lookup(box: int, six: str):
+#------------------------------------------------------------------ round function (Feistel Round) ---------------------------------------------------------------------
+def sbox_lookup(box: int, six: str): #S-BOX
 
-    # Look up one S-box. `box` is 0 to 7 and `six` is 6 bits like '101101'
-    #   row    = first bit + last bit
-    #   column = the 4 bits in the middle
-    # Returns (row, column, value)
+    #look up one S-box. `box` is 0 to 7 (8 box) and `six` is 6 bits like '101101'
+    #returns (row, column, value)
     
-    row = int(six[0] + six[5], 2)
-    col = int(six[1:5], 2)
-    return row, col, SBOXES[box][row][col]
+    row = int(six[0] + six[5], 2)   #row    = first bit + last bit
+    col = int(six[1:5], 2)          #column = the 4 bits in the middle (1:5 mean start at 1 and stop BEFORE 5 :) 
+    return row, col, SBOXES[box][row][col] #check the row and col at the box, thats the answer for box 
 
 
-def feistel(r32: str, k48: str, detail: bool = False):
+def feistel(r32: str, k48: str, detail: bool = False): 
 
     # The round function f(R, K). It works like this:
-    #   1) expand R from 32 to 48 bits (table E)
-    #   2) XOR with the 48-bit subkey
-    #   3) cut into 8 pieces of 6 bits, each piece goes to its own S-box (6 bits -> 4 bits)
-    #   4) join the 8 outputs (32 bits) and permute with table P
     # If detail=True we also return all the middle values for the step view.
 
-    expanded = permute(r32, E)               # step 1
-    mixed = xor_bits(expanded, k48)          # step 2
+    expanded = permute(r32, E)               # step 1 expand R from 32 to 48 bits (table E)
+    mixed = xor_bits(expanded, k48)          # step 2 XOR with the 48-bit subkey
     out, sboxes = "", []
-    for i in range(8):                       # step 3
+    for i in range(8):                       # step 3 cut into 8 pieces of 6 bits, each piece goes to its own S-box (6 bits -> 4 bits)
         six = mixed[i * 6:(i + 1) * 6]
         row, col, val = sbox_lookup(i, six)
         out += f"{val:04b}"                  # keep the answer as 4 bits
         sboxes.append({"box": i + 1, "input": six, "row": row, "col": col, "value": val})
-    result = permute(out, P)                 # step 4
+    result = permute(out, P)                 # step 4 join the 8 outputs (32 bits) and permute with table P
     if detail:
         return result, {"expanded": expanded, "xor": mixed, "sboxes": sboxes,
                         "sbox_out": out, "permuted": result}
     return result
 
 
-# ------------------------------------------------------------------ one block
+#----------------------------------------------------------------- one block -----------------------------------------------------------------------------------------
 def process_block(block: bytes, sks, trace=None) -> bytes:
-    """
-    Run one 8-byte block through DES using the list of 16 subkeys `sks`.
-    For encryption we give the subkeys in normal order.
-    For decryption we give them in reverse order (that is the only difference!).
-    If `trace` is a list, we save L and R after every round for the step view.
-    """
+    
+    # Run one 8-byte block through DES using the list of 16 subkeys `sks`
+    # For encryption we give the subkeys in normal order
+    # For decryption we give them in reverse order (that is the only difference!)
+    # If `trace` is a list, we save L and R after every round for the step view
+    
     bits = permute(bytes_to_bits(block), IP)     # initial permutation
     left, right = bits[:32], bits[32:]           # split into L0 and R0
     if trace is not None:
@@ -217,44 +211,44 @@ def process_block(block: bytes, sks, trace=None) -> bytes:
 
 
 def encrypt_block(block: bytes, key: bytes, trace=None) -> bytes:
-    """Encrypt one 8-byte block."""
+    #encrypt one 8-byte block
     return process_block(block, subkeys(key), trace)
 
 
 def decrypt_block(block: bytes, key: bytes, trace=None) -> bytes:
-    """Decrypt one 8-byte block (same as encrypt but subkeys reversed)."""
+    #decrypt one 8-byte block (same as encrypt but subkeys reversed)
     return process_block(block, subkeys(key)[::-1], trace)
 
 
-# ------------------------------------------------------------------ padding / modes
+# ------------------------------------------------------------------ padding / modes -----------------------------------------------------------------------------
 def pad_pkcs7(data: bytes, size: int = 8) -> bytes:
-    """
-    DES only works on full 8-byte blocks, so we fill up the last block.
-    PKCS#7: add N bytes and each of them has the value N.
-    Example: 5 bytes of data needs 3 more, so we add 03 03 03.
-    If the data is already full we add a whole extra block of 08.
-    """
+
+    # DES only works on full 8-byte blocks, so we fill up the last block.
+    # PKCS#7: add N bytes and each of them has the value N.
+    # Example: 5 bytes of data needs 3 more, so we add 03 03 03.
+    # If the data is already full we add a whole extra block of 08.
+
     n = size - len(data) % size
     return data + bytes([n]) * n
 
 
 def unpad_pkcs7(data: bytes, size: int = 8) -> bytes:
-    """Remove the padding. If the padding looks wrong we raise an error (maybe tampered)."""
+    #Remove the padding. If the padding looks wrong we raise an error (maybe tampered)
     if not data or len(data) % size:
         raise ValueError("bad length")
-    n = data[-1]                     # the last byte tells us how many bytes to remove
+    n = data[-1]                     #the last byte tells us how many bytes to remove
     if n < 1 or n > size or data[-n:] != bytes([n]) * n:
         raise ValueError("invalid PKCS#7 padding")
     return data[:-n]
 
 
 def split_blocks(data: bytes):
-    """Cut the data into pieces of 8 bytes."""
+    #Cut the data into pieces of 8 bytes
     return [data[i:i + 8] for i in range(0, len(data), 8)]
 
 
 def _check_mode(mode: str, iv: bytes) -> str:
-    """Make sure the mode and IV are valid before we start encrypting/decrypting."""
+    #Make sure the mode and IV are valid before we start encrypting/decrypting
     mode = mode.upper()                      # so "cbc" and "CBC" both work
     if mode not in ("ECB", "CBC"):
         raise ValueError("mode must be ECB or CBC")
@@ -265,13 +259,13 @@ def _check_mode(mode: str, iv: bytes) -> str:
 
 
 def encrypt(data: bytes, key: bytes, mode: str = "ECB", iv: bytes = None, want_trace: bool = False):
-    """
-    Encrypt a whole message.
-      ECB: every block is encrypted on its own (simple, but same block = same output)
-      CBC: each plaintext block is XORed with the previous ciphertext block first
-           (the first block uses the IV), so same blocks give different output
-    Returns (ciphertext, traces). traces has the round details for each block.
-    """
+
+    # Encrypt a whole message.
+    #   ECB: every block is encrypted on its own (simple, but same block = same output)
+    #   CBC: each plaintext block is XORed with the previous ciphertext block first
+    #        (the first block uses the IV), so same blocks give different output
+    # Returns (ciphertext, traces). traces has the round details for each block.
+
     mode = _check_mode(mode, iv)      # stop early if the mode or IV is wrong
     sks = subkeys(key)
     padded = pad_pkcs7(data)
@@ -290,11 +284,11 @@ def encrypt(data: bytes, key: bytes, mode: str = "ECB", iv: bytes = None, want_t
 
 
 def decrypt(data: bytes, key: bytes, mode: str = "ECB", iv: bytes = None, unpad: bool = True) -> bytes:
-    """
-    Decrypt a whole message.
-    If unpad is True we remove the padding at the end (and raise ValueError if it is wrong).
-    The game sets unpad=False when the message was tampered, to still show the garbage text.
-    """
+  
+    # Decrypt a whole message.
+    # If unpad is True we remove the padding at the end (and raise ValueError if it is wrong).
+    # The game sets unpad=False when the message was tampered, to still show the garbage text.
+  
     mode = _check_mode(mode, iv)      # stop early if the mode or IV is wrong
     sks = subkeys(key)[::-1]          # reversed subkeys for decryption
     out, prev = b"", iv
