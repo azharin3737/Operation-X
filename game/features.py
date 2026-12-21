@@ -128,8 +128,8 @@ class GameState:
         return time.time() - self.start
 
     def add(self, pts: int, why: str):
-        #Add (or remove, if negative) points and tell the player why
-        self.score += pts
+        #Add (or remove, if negative) points and tell the player why (floor at 0)
+        self.score = max(0, self.score + pts)
         sign = "+" if pts >= 0 else ""
         print(f"   [{sign}{pts} pts] {why}   (score: {self.score})")
 
