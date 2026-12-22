@@ -1,7 +1,6 @@
 """MD5 Cryptographic Hash Engine (RFC 1321).
 
-Implements MD5 from scratch following the Merkle-Damgard iterative structure
-and Davies-Meyer-style compression function covered in the lecture slides:
+Implements MD5 following the Merkle-Damgard iterative structure and Davies-Meyer-style compression function:
   - Step 1: Append padding bits ('1' bit followed by '0' bits until 448 mod 512)
   - Step 2: Append 64-bit little-endian original message length (in bits)
   - Step 3: Initialize the 4-word (128-bit) MD buffer (A, B, C, D)
@@ -16,7 +15,7 @@ import struct
 MASK_32 = 0xFFFFFFFF
 
 # Step 3: Initial MD Buffer values (32-bit registers A, B, C, D).
-# Written here as standard 32-bit hex integers; in MD5 little-endian memory
+# Written here as standard 32-bit hex integers, in MD5 little-endian memory
 # order they correspond to:
 #   A: 01 23 45 67 -> 0x67452301
 #   B: 89 ab cd ef -> 0xEFCDAB89

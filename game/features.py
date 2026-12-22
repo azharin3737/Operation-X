@@ -1,8 +1,6 @@
 
 # features.py
-# The extra parts of the game: difficulty levels, time attack, hints,
-# score keeping and the leaderboard. Also some small helper functions
-# for printing and reading input.
+# The extra parts of the game: difficulty levels, time attack, hints, score keeping and the leaderboard. Also some small helper functions for printing and reading input.
 
 import json
 import os
@@ -107,7 +105,7 @@ class GameState:
     
     #keeps everything about the current game in one place, so every stage
     #can use the same data (player, score, keys, packet and so on)
-    #it store in RAM when user run, so it keep the information..
+    #it store in RAM when user run, so it keep the information
 
     def __init__(self, name, level, time_attack, step_view):
         self.name = name

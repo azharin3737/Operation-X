@@ -5,9 +5,6 @@
 #   Stage 3: Secure Key Exchange using RSA
 #   Stage 4: Message Hashing using MD5 (with Avalanche challenge)
 #   Stage 5: Decryption and Integrity Verification (Authentic vs Tampered)
-#
-# Uses game/features.py (GameState, DIFFICULTY, HINTS, helpers) as the single
-# source of truth for scoring, timers, hints, and difficulty settings.
 
 import os
 import random

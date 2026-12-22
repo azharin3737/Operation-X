@@ -1,5 +1,5 @@
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
-# RSA engine built from scratch (no built-in crypto libraries)
+# RSA engine
 # Handles prime checking, generating primes, gcd/Extended Euclid,
 # finding the modular inverse, key generation, and encrypting/decrypting the DES key
 import random
@@ -44,8 +44,8 @@ def is_prime(n: int) -> bool:
     return True
 
 
-#okay, so first this create odd number first because python cant make prime number, since all prime number is odd number except 2, then it search if that is
-#prime number at is_prime (basically we just ignore 2, and thats fine because 2 is too small too, right)
+#first this create odd number first because python cant make prime number, since all prime number is odd number except 2, then it search if that is
+#prime number at is_prime (basically we just ignore 2, and thats fine because 2 is too small too)
 def random_prime(bits: int) -> int:
     # Keep picking random odd numbers with the exact bit length until one is prime
     while True:
