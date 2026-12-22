@@ -1,9 +1,5 @@
-# des_engine.py
-# DES written from scratch (no crypto library).
-
-# We keep the data as strings of '0' and '1' (for example "01101000").
-# It is slower than using numbers, but it is easy to read and easy to show
-# every step to the player (key schedule, 16 rounds, S-boxes).
+# Keep the data as strings of '0' and '1' (for example "01101000").
+# It is slower than using numbers, but it is easy to read and easy to show every step to the player (key schedule, 16 rounds, S-boxes).
 
 # Big picture of DES:
 #   1. make 16 subkeys from the 64-bit key (key schedule)
@@ -28,8 +24,7 @@ FP = [40, 8, 48, 16, 56, 24, 64, 32, 39, 7, 47, 15, 55, 23, 63, 31,
       36, 4, 44, 12, 52, 20, 60, 28, 35, 3, 43, 11, 51, 19, 59, 27,
       34, 2, 42, 10, 50, 18, 58, 26, 33, 1, 41, 9, 49, 17, 57, 25]
 
-# E: expansion table, it stretches the 32-bit right half to 48 bits
-# (some bits are used twice)
+# E: expansion table, it stretches the 32-bit right half to 48 bits (some bits are used twice)
 E = [32, 1, 2, 3, 4, 5, 4, 5, 6, 7, 8, 9,
      8, 9, 10, 11, 12, 13, 12, 13, 14, 15, 16, 17,
      16, 17, 18, 19, 20, 21, 20, 21, 22, 23, 24, 25,
@@ -54,8 +49,7 @@ PC2 = [14, 17, 11, 24, 1, 5, 3, 28, 15, 6, 21, 10,
 # how many bits we rotate left in each of the 16 rounds of the key schedule (16 rounds)
 SHIFTS = [1, 1, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1]
 
-# the 8 S-boxes. each one has 4 rows and 16 columns.
-# it takes 6 bits in and gives 4 bits out (this is the part that makes DES non-linear)
+# the 8 S-boxes. each one has 4 rows and 16 columns. it takes 6 bits in and gives 4 bits out (this is the part that makes DES non-linear)
 SBOXES = [
     [[14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7],
      [0, 15, 7, 4, 14, 2, 13, 1, 10, 6, 12, 11, 9, 5, 3, 8],
@@ -262,8 +256,7 @@ def encrypt(data: bytes, key: bytes, mode: str = "ECB", iv: bytes = None, want_t
 
     # Encrypt a whole message.
     #   ECB: every block is encrypted on its own (simple, but same block = same output)
-    #   CBC: each plaintext block is XORed with the previous ciphertext block first
-    #        (the first block uses the IV), so same blocks give different output
+    #   CBC: each plaintext block is XORed with the previous ciphertext block first (the first block uses the IV), so same blocks give different output
     # Returns (ciphertext, traces). traces has the round details for each block.
 
     mode = _check_mode(mode, iv)      # stop early if the mode or IV is wrong
